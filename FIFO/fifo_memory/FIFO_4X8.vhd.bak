@@ -1,0 +1,16 @@
+library IEEE;
+use IEEE.STD_LOGIC_1164.ALL;
+
+entity FIFO_4X8 is
+    port (
+        clk      : in  std_logic;
+        reset    : in  std_logic;
+        wr_en    : in  std_logic;
+        rd_en    : in  std_logic;
+        data_in  : in  std_logic_vector(7 downto 0);
+        data_out : out std_logic_vector(7 downto 0);
+        full     : out std_logic;
+        empty    : out std_logic
+    );
+end entity FIFO_4X8;
+architecture rtl of FIFO_4X8 is 
