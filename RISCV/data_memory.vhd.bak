@@ -1,0 +1,142 @@
+library IEEE;
+use IEEE.STD_LOGIC_1164.ALL;
+use IEEE.NUMERIC_STD.ALL;
+
+entity data_memory is
+    port (
+        clk           : in  std_logic;
+        reset         : in  std_logic;
+
+        address       : in  std_logic_vector(31 downto 0);
+        write_data    : in  std_logic_vector(31 downto 0);
+
+        mem_read      : in  std_logic;
+        mem_write     : in  std_logic;
+
+        mem_size      : in  std_logic_vector(1 downto 0);
+        load_unsigned : in  std_logic;
+
+        read_data     : out std_logic_vector(31 downto 0)
+    );
+end entity data_memory;
+
+architecture RTL of data_memory is
+
+    type memory_array is array (0 to 1023)
+        of std_logic_vector(7 downto 0);
+
+    signal RAM : memory_array := (others => (others => '0'));
+
+begin
+
+    -- Lecture combinatoire
+    process(address, mem_read, mem_size, load_unsigned, RAM)
+        variable index : integer range 0 to 1023;
+        variable value : std_logic_vector(31 downto 0);
+        variable byte0 : std_logic_vector(7 downto 0);
+        variable byte1 : std_logic_vector(7 downto 0);
+        variable byte2 : std_logic_vector(7 downto 0);
+        variable byte3 : std_logic_vector(7 downto 0);
+    begin
+
+        value := (others => '0');
+
+        if mem_read = '1' then
+
+            index := to_integer(unsigned(address(9 downto 0)));
+
+            case mem_size is
+
+                -- LB / LBU
+                when "00" =>
+
+                    byte0 := RAM(index);
+
+                    if load_unsigned = '1' then
+                        value := x"000000" & byte0;
+                    else
+                        value := std_logic_vector(
+                            resize(signed(byte0), 32)
+                        );
+                    end if;
+
+                -- LH / LHU
+                when "01" =>
+
+                    byte0 := RAM(index);
+                    byte1 := RAM((index / 2) * 2 + 1);
+
+                    if load_unsigned = '1' then
+                        value := x"0000" & byte1 & byte0;
+                    else
+                        value := std_logic_vector(
+                            resize(signed(byte1 & byte0), 32)
+                        );
+                    end if;
+
+                -- LW
+                when "10" =>
+
+                    byte0 := RAM((index / 4) * 4);
+                    byte1 := RAM((index / 4) * 4 + 1);
+                    byte2 := RAM((index / 4) * 4 + 2);
+                    byte3 := RAM((index / 4) * 4 + 3);
+
+                    value := byte3 & byte2 & byte1 & byte0;
+
+                when others =>
+                    value := (others => '0');
+
+            end case;
+
+        end if;
+
+        read_data <= value;
+
+    end process;
+
+
+    -- Ecriture synchrone
+    process(clk)
+        variable index : integer range 0 to 1023;
+    begin
+
+        if rising_edge(clk) then
+
+            if reset = '1' then
+                RAM <= (others => (others => '0'));
+
+            elsif mem_write = '1' then
+
+                index := to_integer(unsigned(address(9 downto 0)));
+
+                case mem_size is
+
+                    -- SB
+                    when "00" =>
+                        RAM(index) <= write_data(7 downto 0);
+
+                    -- SH
+                    when "01" =>
+                        RAM((index / 2) * 2) <= write_data(7 downto 0);
+                        RAM((index / 2) * 2 + 1) <= write_data(15 downto 8);
+
+                    -- SW
+                    when "10" =>
+                        RAM((index / 4) * 4) <= write_data(7 downto 0);
+                        RAM((index / 4) * 4 + 1) <= write_data(15 downto 8);
+                        RAM((index / 4) * 4 + 2) <= write_data(23 downto 16);
+                        RAM((index / 4) * 4 + 3) <= write_data(31 downto 24);
+
+                    when others =>
+                        null;
+
+                end case;
+
+            end if;
+
+        end if;
+
+    end process;
+
+end architecture RTL;

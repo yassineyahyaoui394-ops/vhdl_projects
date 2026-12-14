@@ -1,0 +1,36 @@
+-- Instruction
+signal instruction : std_logic_vector(31 downto 0);
+
+-- Champs de l'instruction
+signal opcode : std_logic_vector(6 downto 0);
+signal rd     : std_logic_vector(4 downto 0);
+signal rs1    : std_logic_vector(4 downto 0);
+signal rs2    : std_logic_vector(4 downto 0);
+signal funct3 : std_logic_vector(2 downto 0);
+signal funct7 : std_logic_vector(6 downto 0);
+
+-- Program Counter
+signal pc_current : std_logic_vector(31 downto 0);
+signal pc_plus4   : std_logic_vector(31 downto 0);
+signal pc_next    : std_logic_vector(31 downto 0);
+
+-- Register File
+signal rs1_data : std_logic_vector(31 downto 0);
+signal rs2_data : std_logic_vector(31 downto 0);
+
+-- Immediate
+signal immediate : std_logic_vector(31 downto 0);
+
+-- ALU
+signal alu_operand_a : std_logic_vector(31 downto 0);
+signal alu_operand_b : std_logic_vector(31 downto 0);
+signal alu_result    : std_logic_vector(31 downto 0);
+
+-- Data Memory
+signal memory_data : std_logic_vector(31 downto 0);
+
+-- Write Back
+signal write_data : std_logic_vector(31 downto 0);
+
+-- Branch
+signal branch_taken : std_logic;

@@ -1,0 +1,252 @@
+library IEEE;
+use IEEE.STD_LOGIC_1164.ALL;
+
+entity control_unit is
+    port (
+        opcode      : in std_logic_vector(6 downto 0);
+        funct3      : in std_logic_vector(2 downto 0);
+        funct7      : in std_logic_vector(6 downto 0);
+
+        reg_write   : out std_logic;
+        mem_read    : out std_logic;
+        mem_write   : out std_logic;
+
+        alu_src     : out std_logic;
+        alu_control : out std_logic_vector(3 downto 0);
+
+        imm_sel     : out std_logic_vector(2 downto 0);
+        mem_size    : out std_logic_vector(1 downto 0);
+        load_unsigned : out std_logic;
+
+        branch      : out std_logic;
+        jump        : out std_logic;
+
+        result_src  : out std_logic_vector(1 downto 0)
+    );
+end entity control_unit;
+
+
+architecture RTL of control_unit is
+begin
+
+    process(opcode, funct3, funct7)
+    begin
+
+        -- Valeurs par défaut : aucune opération dangereuse
+        reg_write     <= '0';
+        mem_read      <= '0';
+        mem_write     <= '0';
+
+        alu_src       <= '0';
+        alu_control   <= "0000";
+
+        imm_sel       <= "000";
+        mem_size      <= "10";
+        load_unsigned <= '0';
+
+        branch        <= '0';
+        jump          <= '0';
+
+        result_src    <= "00";
+
+        case opcode is
+
+            -- R-TYPE : ADD, SUB, AND, OR, XOR, etc.
+            when "0110011" =>
+
+                reg_write <= '1';
+
+                case funct3 is
+
+                    when "000" =>
+                        if funct7 = "0100000" then
+                            alu_control <= "0001"; -- SUB
+                        elsif funct7 = "0000000" then
+                            alu_control <= "0000"; -- ADD
+                        end if;
+
+                    when "111" =>
+                        alu_control <= "0010"; -- AND
+
+                    when "110" =>
+                        alu_control <= "0011"; -- OR
+
+                    when "100" =>
+                        alu_control <= "0100"; -- XOR
+
+                    when "001" =>
+                        alu_control <= "0101"; -- SLL
+
+                    when "101" =>
+                        if funct7 = "0100000" then
+                            alu_control <= "0111"; -- SRA
+                        elsif funct7 = "0000000" then
+                            alu_control <= "0110"; -- SRL
+                        end if;
+
+                    when "010" =>
+                        alu_control <= "1000"; -- SLT
+
+                    when "011" =>
+                        alu_control <= "1001"; -- SLTU
+
+                    when others =>
+                        null;
+
+                end case;
+
+
+            -- I-TYPE : ADDI, ANDI, ORI, etc.
+            when "0010011" =>
+
+                reg_write <= '1';
+                alu_src <= '1';
+                imm_sel <= "000";
+
+                case funct3 is
+
+                    when "000" =>
+                        alu_control <= "0000"; -- ADDI
+
+                    when "111" =>
+                        alu_control <= "0010"; -- ANDI
+
+                    when "110" =>
+                        alu_control <= "0011"; -- ORI
+
+                    when "100" =>
+                        alu_control <= "0100"; -- XORI
+
+                    when "010" =>
+                        alu_control <= "1000"; -- SLTI
+
+                    when "011" =>
+                        alu_control <= "1001"; -- SLTIU
+
+                    when "001" =>
+                        alu_control <= "0101"; -- SLLI
+
+                    when "101" =>
+                        if funct7 = "0100000" then
+                            alu_control <= "0111"; -- SRAI
+                        elsif funct7 = "0000000" then
+                            alu_control <= "0110"; -- SRLI
+                        end if;
+
+                    when others =>
+                        null;
+
+                end case;
+
+
+            -- LOAD
+            when "0000011" =>
+
+                reg_write <= '1';
+                mem_read <= '1';
+
+                alu_src <= '1';
+                alu_control <= "0000";
+
+                imm_sel <= "000";
+                result_src <= "01";
+
+                case funct3 is
+
+                    when "000" =>
+                        mem_size <= "00"; -- LB
+
+                    when "001" =>
+                        mem_size <= "01"; -- LH
+
+                    when "010" =>
+                        mem_size <= "10"; -- LW
+
+                    when "100" =>
+                        mem_size <= "00"; -- LBU
+                        load_unsigned <= '1';
+
+                    when "101" =>
+                        mem_size <= "01"; -- LHU
+                        load_unsigned <= '1';
+
+                    when others =>
+                        null;
+
+                end case;
+
+
+            -- STORE
+            when "0100011" =>
+
+                mem_write <= '1';
+
+                alu_src <= '1';
+                alu_control <= "0000";
+
+                imm_sel <= "001";
+
+                case funct3 is
+
+                    when "000" =>
+                        mem_size <= "00"; -- SB
+
+                    when "001" =>
+                        mem_size <= "01"; -- SH
+
+                    when "010" =>
+                        mem_size <= "10"; -- SW
+
+                    when others =>
+                        null;
+
+                end case;
+
+
+            -- BRANCH
+            when "1100011" =>
+
+                branch <= '1';
+                imm_sel <= "010";
+
+            -- JAL
+            when "1101111" =>
+
+                reg_write <= '1';
+                jump <= '1';
+                imm_sel <= "100";
+                result_src <= "10";
+
+            -- JALR
+            when "1100111" =>
+
+                reg_write <= '1';
+                jump <= '1';
+                alu_src <= '1';
+                alu_control <= "0000";
+                imm_sel <= "000";
+                result_src <= "10";
+
+            -- LUI
+            when "0110111" =>
+
+                reg_write <= '1';
+                imm_sel <= "011";
+                result_src <= "00";
+
+            -- AUIPC
+            when "0010111" =>
+
+                reg_write <= '1';
+                imm_sel <= "011";
+                alu_control <= "0000";
+                result_src <= "00";
+
+            when others =>
+                null;
+
+        end case;
+
+    end process;
+
+end architecture RTL;

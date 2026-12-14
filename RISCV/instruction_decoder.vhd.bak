@@ -1,0 +1,22 @@
+library IEEE;
+use IEEE.STD_LOGIC_1164.ALL;
+entity instruction_decoder is
+port (
+	instruction : in std_logic_vector(31 downto 0);
+	famille : out std_logic_vector(6 downto 0);
+	rd : out std_logic_vector(4 downto 0);
+   oppcode: out std_logic_vector(2 downto 0);
+   rs: out std_logic_vector(4 downto 0);
+   rt: out std_logic_vector(4 downto 0);
+   shamt: out std_logic_vector(6 downto 0)
+);
+end entity instruction_decoder;
+architecture RTL of instruction_decoder is
+begin
+    famille <= instruction(6 downto 0);
+    rd <= instruction(11 downto 7);
+    oppcode <= instruction(14 downto 12);
+    rs <= instruction(19 downto 15);
+    rt <= instruction(24 downto 20);
+    shamt <= instruction(31 downto 25);
+end architecture RTL;
